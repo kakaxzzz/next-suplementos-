@@ -2637,10 +2637,9 @@ async function sendContact(){
 }
 
 /* ================= CHAT "PRECISA DE AJUDA?" ================= */
-// A conversa vai pro servidor (/api/chat), que repassa pra IA (veja chat.js).
-// Se o servidor não responder ou a IA ainda não estiver configurada,
-// o chat usa as respostas prontas de chatFallback() logo abaixo.
-const chat = { messages: [], busy: false, started: false };
+// O chat roda todo no navegador, com as respostas prontas de chatReply() logo
+// abaixo. Não usa IA nem chave de API, e nada do que é escrito sai da página.
+const chat = { started: false };
 const CHAT_SUGGESTIONS = ["Formas de pagamento","Prazo de entrega","Como rastrear meu pedido?","Qual whey escolher?"];
 
 function openChat(){
@@ -2674,42 +2673,17 @@ function addChatMsg(role, text, withSuggestions){
   body.scrollTop = body.scrollHeight;
   return div;
 }
-async function sendChat(preset){
+function sendChat(preset){
   const input = document.getElementById('chatInput');
   const text = (preset || input.value).trim();
-  if(!text || chat.busy) return;
+  if(!text) return;
   input.value = '';
   addChatMsg('user', text);
-  chat.messages.push({ role:'user', content:text });
-  chat.busy = true;
-  document.getElementById('chatSend').disabled = true;
-  const typing = addChatMsg('bot typing', 'digitando...');
-
-  let reply = null;
-  try{
-    const res = await fetch(`${API_BASE}/api/chat`, {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({
-        messages: chat.messages.slice(-10),
-        catalog: PRODUCTS.map(p=>({ name:p.name, brand:p.brand, category:(CATEGORIES.find(c=>c.id===p.cat)||{}).label, price:p.price })),
-      })
-    });
-    const data = await res.json().catch(()=>({}));
-    if(res.ok && data.reply) reply = data.reply;
-    else if(data.error && data.error!=='not_configured') reply = data.error;
-  }catch(err){ /* servidor fora do ar: usa as respostas prontas */ }
-  if(!reply) reply = chatFallback(text);
-
-  typing.remove();
-  addChatMsg('bot', reply);
-  chat.messages.push({ role:'assistant', content:reply });
-  chat.busy = false;
-  document.getElementById('chatSend').disabled = false;
+  addChatMsg('bot', chatReply(text));
   input.focus();
 }
-// Respostas prontas, usadas enquanto a IA não estiver ligada.
-function chatFallback(q){
+// Respostas prontas do chat, escolhidas por palavras-chave.
+function chatReply(q){
   const t = q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   const has = (...w)=>w.some(x=>t.includes(x));
   if(has('pagamento','pagar','pix','cartao','credito','debito','boleto'))
@@ -2776,7 +2750,7 @@ const INFO_PAGES = {
     <ul>
       <li><strong>Cadastro:</strong> nome, e-mail e senha (guardada embaralhada, nunca em texto puro).</li>
       <li><strong>Compra:</strong> CPF, telefone e endereço de entrega.</li>
-      <li><strong>Contato:</strong> o que você escreve no formulário de contato ou no chat.</li>
+      <li><strong>Contato:</strong> o que você escreve no formulário de contato.</li>
       <li><strong>Navegação:</strong> a sacola e os favoritos ficam guardados no seu próprio navegador.</li>
     </ul>
     <h3>Para que usamos</h3>
@@ -2788,7 +2762,7 @@ const INFO_PAGES = {
     </ul>
     <h3>Com quem compartilhamos</h3>
     <p>Só com quem é necessário para a compra acontecer: a empresa de pagamento, a transportadora e o sistema de emissão de nota fiscal. Os dados do cartão são digitados direto na empresa de pagamento e não ficam guardados na NEXT. Não vendemos seus dados.</p>
-    <p>As mensagens do chat são processadas por um serviço de inteligência artificial para gerar as respostas. Não escreva dados pessoais ou de pagamento no chat.</p>
+    <p>O chat do site usa respostas automáticas prontas: as mensagens ficam só no seu navegador e não são enviadas nem guardadas.</p>
     <h3>Seus direitos</h3>
     <p>Você pode pedir a qualquer momento para ver, corrigir ou apagar seus dados, ou saber com quem eles foram compartilhados. Basta escrever pela <a href="#contato">página de Contato</a>. Alguns dados, como os da nota fiscal, precisam ser mantidos pelo prazo que a lei exige.</p>
     <h3>Responsável pelos dados</h3>

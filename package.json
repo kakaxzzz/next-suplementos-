@@ -2,5 +2,8 @@
   "name": "next-suplementos",
   "version": "1.0.0",
   "engines": { "node": ">=22" },
-  "scripts": { "start": "node server.js" }
+  "scripts": {
+    "build": "node --check server.js && node --check db.js && node --check auth.js",
+    "start": "node server.js"
+  }
 }
